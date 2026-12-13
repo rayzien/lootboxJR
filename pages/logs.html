@@ -1,0 +1,69 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOOTBOX JR — Live Console</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,900;1,400&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="stylesheet" href="/common/style.css">
+</head>
+<body>
+    <div id="loader"><div class="loader-logo">LOOTBOX JR</div><div class="loader-bar-wrap"><div class="loader-bar"></div></div></div>
+    <div id="cursor"></div><div id="cursor-ring"></div>
+    <div id="bg-wrap"></div><div class="bg-grain"></div><div class="bg-color-bleed"></div><div class="vignette"></div>
+    <div id="wm">LOOTBOX JR</div>
+
+    <div id="notif-toast">
+        <button class="notif-close" onclick="closeToast()">&times;</button>
+        <div class="notif-title" id="nt-title">SYSTEM</div>
+        <div class="notif-body" id="nt-body"></div>
+    </div>
+
+    <div id="header-placeholder"></div>
+
+    <section id="hero">
+        <p class="hero-eyebrow">◈ Monitoring — Terminal</p>
+        <h1 class="hero-h1">OWO<br><em>TERMINAL</em></h1>
+
+        <div class="card" style="margin-top:26px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+                <h3 style="margin-bottom:0;">Live Terminal Console</h3>
+                <div style="display:flex; align-items:center; gap:10px; font-size:11px;">
+                    <span id="log-count" style="padding:4px 10px; border:1px solid rgba(255,255,255,0.14); border-radius:999px;">0 LINES</span>
+                    <span style="color:var(--c2); padding:4px 10px; border:1px solid rgba(229,9,20,0.45); background:rgba(229,9,20,0.12); border-radius:999px; font-weight:700;">LIVE TERMINAL SYNC</span>
+                </div>
+            </div>
+
+            <div class="logs-toolbar">
+                <div class="log-filter-bar">
+                    <button type="button" class="log-filter-btn active" onclick="setLogFilter('all', this)">ALL</button>
+                    <button type="button" class="log-filter-btn" onclick="setLogFilter('owo', this)">OWO</button>
+                    <button type="button" class="log-filter-btn" onclick="setLogFilter('hunt', this)">HUNT</button>
+                    <button type="button" class="log-filter-btn" onclick="setLogFilter('loot', this)">LOOT / CASH</button>
+                    <button type="button" class="log-filter-btn" onclick="setLogFilter('cmd', this)">CMD</button>
+                    <button type="button" class="log-filter-btn" onclick="setLogFilter('error', this)">ERROR</button>
+                    <button type="button" class="log-filter-btn" onclick="setLogFilter('supabase', this)">SUPABASE</button>
+                </div>
+                <div class="logs-actions">
+                    <input type="text" id="log-search" placeholder="Filter terminal..." oninput="filterLogsView()">
+                    <button type="button" class="log-filter-btn active" id="log-autoscroll-btn" onclick="toggleLogAutoScroll()">AUTO-SCROLL: ON</button>
+                    <button type="button" class="log-filter-btn" onclick="clearLogsView()">CLEAR</button>
+                </div>
+            </div>
+
+            <div class="log-terminal-box" id="log-feed"></div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-top"><div class="footer-logo">LOOTBOX JR</div></div>
+        <div class="footer-bottom"><p class="footer-copy">LOOTBOX JR — 100% Open Source (MIT) • dev by rayzien</p></div>
+    </footer>
+
+    <div id="sidebar-placeholder"></div>
+    <script src="/common/common.js"></script>
+    <script src="/common/navigationbar.js"></script>
+    <script src="/common/menue.js"></script>
+</body>
+</html>

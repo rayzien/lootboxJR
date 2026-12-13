@@ -1,0 +1,91 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOOTBOX JR — Interact</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,900;1,400&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="stylesheet" href="/common/style.css">
+</head>
+<body>
+    <div id="loader"><div class="loader-logo">LOOTBOX JR</div><div class="loader-bar-wrap"><div class="loader-bar"></div></div></div>
+    <div id="cursor"></div><div id="cursor-ring"></div>
+    <div id="bg-wrap"></div><div class="bg-grain"></div><div class="bg-color-bleed"></div><div class="vignette"></div>
+    <div id="wm">LOOTBOX JR</div>
+
+    <div id="notif-toast">
+        <button class="notif-close" onclick="closeToast()">&times;</button>
+        <div class="notif-title" id="nt-title">SYSTEM</div>
+        <div class="notif-body" id="nt-body"></div>
+    </div>
+
+    <div id="header-placeholder"></div>
+
+    <section id="hero">
+        <p class="hero-eyebrow">◈ Actions — Manual Dispatch</p>
+        <h1 class="hero-h1">OWO<br><em>INTERACT</em></h1>
+
+        <div class="cards" style="margin-top:26px;">
+            <div class="card">
+                <div class="card-num">OWO_1</div>
+                <h3>Instant OwO Dispatch</h3>
+                <p style="margin-bottom:16px;">Trigger any OwO command immediately in your active target channel.</p>
+                <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                    <button type="button" class="btn btn-primary" onclick="triggerOwoAction('cash')">owo cash</button>
+                    <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('hunt')">owo hunt</button>
+                    <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('battle')">owo battle</button>
+                    <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('pray')">owo pray</button>
+                    <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('daily')">owo daily</button>
+                    <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('lb')">owo lb all</button>
+                    <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('crate')">owo crate all</button>
+                    <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('quest')">owo quest</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-num">ACT_1</div>
+                <h3>Component Click</h3>
+                <input type="text" id="react-channel" placeholder="Discord Channel ID">
+                <input type="text" id="react-msgid" placeholder="Discord Message ID">
+                <input type="text" id="react-label" placeholder="Button Label">
+                <button type="button" class="btn btn-primary" onclick="clickDiscordButton()">Trigger Click</button>
+            </div>
+
+            <div class="card">
+                <div class="card-num">ACT_2</div>
+                <h3>Push Reaction</h3>
+                <input type="text" id="react-chan" placeholder="Discord Channel ID">
+                <input type="text" id="react-message" placeholder="Discord Message ID">
+                <input type="text" id="react-emoji" placeholder="Reaction Emoji or Name">
+                <button type="button" class="btn btn-ghost-dark" onclick="reactDiscordMessage()">Push Reaction</button>
+            </div>
+
+            <div class="card" style="grid-column:1 / -1;">
+                <div class="card-num">CMD_REF</div>
+                <h3>Discord Commands Reference</h3>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:16px; margin-top:14px; font-size:12.5px;">
+                    <div><strong style="color:var(--c2);">.help</strong><br><span style="color:rgba(255,255,255,0.58);">Blockquote command menu</span></div>
+                    <div><strong style="color:var(--c2);">.owo / .stop</strong><br><span style="color:rgba(255,255,255,0.58);">Toggle or emergency stop</span></div>
+                    <div><strong style="color:var(--c2);">.resume</strong><br><span style="color:rgba(255,255,255,0.58);">Clear captcha lock &amp; resume</span></div>
+                    <div><strong style="color:var(--c2);">.cash / .daily / .lb</strong><br><span style="color:rgba(255,255,255,0.58);">Trigger or toggle OwO loops</span></div>
+                    <div><strong style="color:var(--c2);">.hunt / .battle / .pray</strong><br><span style="color:rgba(255,255,255,0.58);">Toggle or run <code>now</code></span></div>
+                    <div><strong style="color:var(--c2);">.set cid [id|all]</strong><br><span style="color:rgba(255,255,255,0.58);">Set OwO channel target</span></div>
+                    <div><strong style="color:var(--c2);">.addl &lt;uid&gt;</strong><br><span style="color:rgba(255,255,255,0.58);">Add authorized listener UID</span></div>
+                    <div><strong style="color:var(--c2);">.dashboard</strong><br><span style="color:rgba(255,255,255,0.58);">Show live Render/local URL</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-top"><div class="footer-logo">LOOTBOX JR</div></div>
+        <div class="footer-bottom"><p class="footer-copy">LOOTBOX JR — 100% Open Source (MIT) • dev by rayzien</p></div>
+    </footer>
+
+    <div id="sidebar-placeholder"></div>
+    <script src="/common/common.js"></script>
+    <script src="/common/navigationbar.js"></script>
+    <script src="/common/menue.js"></script>
+</body>
+</html>

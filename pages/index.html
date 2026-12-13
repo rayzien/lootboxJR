@@ -1,0 +1,134 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOOTBOX JR</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,900;1,400&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="stylesheet" href="/common/style.css">
+</head>
+<body>
+    <div id="loader"><div class="loader-logo">LOOTBOX JR</div><div class="loader-bar-wrap"><div class="loader-bar"></div></div></div>
+    <div id="cursor"></div><div id="cursor-ring"></div>
+    <div id="bg-wrap"></div><div class="bg-grain"></div><div class="bg-color-bleed"></div><div class="vignette"></div>
+    <div id="wm">LOOTBOX JR</div>
+
+    <div id="notif-toast">
+        <button class="notif-close" onclick="closeToast()">&times;</button>
+        <div class="notif-title" id="nt-title">SYSTEM</div>
+        <div class="notif-body" id="nt-body">LOOTBOX JR Online.</div>
+    </div>
+
+    <div id="header-placeholder"></div>
+
+    <section id="hero">
+        <div class="hero-top-grid">
+            <div class="hero-balance-wrap">
+                <p class="hero-eyebrow">◈ OwO Engine — Live Balance &amp; Status</p>
+                <div id="hero-balance-num" class="big-balance-num">0</div>
+                <h1 class="hero-h1" style="font-size:clamp(34px,5vw,66px); margin-top:4px;"><em>COWONCY</em></h1>
+                <div class="hero-status-bar">
+                    <div class="status-indicator state-running" id="hero-status-indicator">
+                        <div class="pulse"></div>
+                        <span id="hero-status-text">◈ RUNNING</span>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="toggleMasterEngine()">Pause / Resume</button>
+                </div>
+            </div>
+
+            <div class="hero-quick-actions">
+                <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('cash')">Sync Cash</button>
+                <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('hunt')">Run Hunt</button>
+                <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('battle')">Run Battle</button>
+                <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('daily')">Claim Daily</button>
+                <button type="button" class="btn btn-ghost-dark" onclick="triggerOwoAction('lb')">Open Lootboxes</button>
+            </div>
+        </div>
+
+        <div class="cards">
+            <div class="card">
+                <div class="card-num">CYCLE</div>
+                <div class="card-icon">◈</div>
+                <h3>Real-Time OwO Stepper</h3>
+                <div class="flow-container">
+                    <div class="flow-track-wrap">
+                        <div class="hp-bar-outer"><div class="hp-bar-inner" id="flow-bar"></div></div>
+                        <div class="hp-stepper-nodes">
+                            <div class="flow-node-wrapper" id="flow-node-1">1</div>
+                            <div class="flow-node-wrapper" id="flow-node-2">2</div>
+                            <div class="flow-node-wrapper" id="flow-node-3">3</div>
+                        </div>
+                    </div>
+                    <div class="flow-labels">
+                        <span id="flow-label-1">Scan</span>
+                        <span id="flow-label-2">Dispatch</span>
+                        <span id="flow-label-3">Looted</span>
+                    </div>
+                </div>
+                <p id="flow-details" class="flow-details">Awaiting OwO Automation Events...</p>
+            </div>
+
+            <div class="card">
+                <div class="card-num">METRICS</div>
+                <div class="card-icon">⬡</div>
+                <h3>OwO Harvest Stats</h3>
+                <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:12px;">
+                    <div>
+                        <div style="font-size:11px; color:var(--c2); font-weight:700;">HUNTS</div>
+                        <div id="metric-hunts" style="font-family:'Bebas Neue'; font-size:38px; line-height:1;">0</div>
+                    </div>
+                    <div>
+                        <div style="font-size:11px; color:rgba(255,255,255,0.65); font-weight:700;">BATTLES</div>
+                        <div id="metric-battles" style="font-family:'Bebas Neue'; font-size:38px; line-height:1;">0</div>
+                    </div>
+                    <div>
+                        <div style="font-size:11px; color:rgba(255,255,255,0.65); font-weight:700;">PRAYS / CURSES</div>
+                        <div id="metric-prays" style="font-family:'Bebas Neue'; font-size:38px; line-height:1;">0</div>
+                    </div>
+                    <div>
+                        <div style="font-size:11px; color:#ffd700; font-weight:700;">BOXES / CRATES</div>
+                        <div id="metric-lootboxes" style="font-family:'Bebas Neue'; font-size:38px; line-height:1; color:#ffd700;">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-num">DAILY</div>
+                <div class="card-icon">◉</div>
+                <h3>Cloud &amp; Captcha Shield</h3>
+                <p>Persisted continuously in isolated Supabase <code>lbjr_*</code> tables. Human verification prompts pause all workers cleanly until resolved.</p>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08);">
+                    <span style="font-size:12px; color:rgba(255,255,255,0.65);">Dailies Claimed</span>
+                    <strong id="metric-dailies" style="font-family:'Bebas Neue'; font-size:28px; color:var(--c2);">0</strong>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:14px;">
+                    <a href="/logs" class="btn btn-ghost-dark" style="flex:1; font-size:13px;">Live Console</a>
+                    <a href="/profiles" class="btn btn-primary" style="flex:1; font-size:13px;">Accounts</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-top">
+            <div class="footer-logo">LOOTBOX JR</div>
+            <ul class="footer-links">
+                <li><a href="/">◈ Home</a></li>
+                <li><a href="/history">◉ History</a></li>
+                <li><a href="/profiles">◇ Profiles</a></li>
+                <li><a href="/settings">◫ Settings</a></li>
+                <li><a href="/about">◎ About</a></li>
+            </ul>
+        </div>
+        <div class="footer-bottom">
+            <p class="footer-copy">LOOTBOX JR — 100% Open Source (MIT) • dev by rayzien</p>
+        </div>
+    </footer>
+
+    <div id="sidebar-placeholder"></div>
+    <script src="/common/common.js"></script>
+    <script src="/common/navigationbar.js"></script>
+    <script src="/common/menue.js"></script>
+</body>
+</html>

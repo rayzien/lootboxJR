@@ -3,5 +3,10 @@ __pycache__/
 *.pyo
 *.pyd
 .env
+.venv/
+.lootboxjr.lock
+config.txt
+history.json
 .idea/
 .vscode/
+.DS_Store

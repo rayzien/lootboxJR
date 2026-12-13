@@ -1,0 +1,54 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOOTBOX JR — About</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,900;1,400&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="stylesheet" href="/common/style.css">
+</head>
+<body>
+    <div id="loader"><div class="loader-logo">LOOTBOX JR</div><div class="loader-bar-wrap"><div class="loader-bar"></div></div></div>
+    <div id="cursor"></div><div id="cursor-ring"></div>
+    <div id="bg-wrap"></div><div class="bg-grain"></div><div class="bg-color-bleed"></div><div class="vignette"></div>
+    <div id="wm">LOOTBOX JR</div>
+
+    <div id="notif-toast">
+        <button class="notif-close" onclick="closeToast()">&times;</button>
+        <div class="notif-title" id="nt-title">SYSTEM</div>
+        <div class="notif-body" id="nt-body"></div>
+    </div>
+
+    <div id="header-placeholder"></div>
+
+    <section id="hero">
+        <p class="hero-eyebrow">◈ Information — 100% Open Source</p>
+        <h1 class="hero-h1">LOOTBOX<br><em>JR</em></h1>
+
+        <div class="card" style="margin-top:26px;">
+            <div class="card-num">INFO_01</div>
+            <h3>About LOOTBOX JR <span style="font-size:12px; color:var(--c2);">• MIT Open Source</span></h3>
+            <p style="margin:12px 0 18px;">
+                Built and maintained by <strong style="color:var(--c2);">rayzien</strong> (<a href="https://github.com/rayzien/lootboxJR" target="_blank" rel="noopener" style="color:#fff;">github.com/rayzien/lootboxJR</a>). Dedicated lightweight OwO automation dashboard with zero AI/vision bloat, isolated Supabase <code>lbjr_*</code> crash recovery, real-time WebSocket console, multi-account hot-reloading, and automatic OwO captcha protection.
+            </p>
+            <ul style="margin-left:18px; line-height:1.85; font-size:13px; color:rgba(255,255,255,0.78);">
+                <li><strong>Unlimited Multi-Account Support:</strong> Add, toggle, edit, and delete Discord tokens with live PFP + server icon pickers and zero server/channel caps.</li>
+                <li><strong>Dedicated OwO Automation:</strong> Randomized Hunt, Battle, Pray/Curse, Daily, Lootbox/Crate opener, and Cowoncy balance scraping.</li>
+                <li><strong>Persistent Captcha Guard:</strong> Automatically locks on OwO verification prompts, shows exact links in the Web UI banner, and resumes via button or Discord <code>.resume</code>.</li>
+                <li><strong>Cloud &amp; Termux Ready:</strong> Single-port FastAPI + WebSocket server, Docker &amp; Render deployment manifests, Windows auto-installer, and isolated <code>lbjr_*</code> Supabase tables.</li>
+            </ul>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-top"><div class="footer-logo">LOOTBOX JR</div></div>
+        <div class="footer-bottom"><p class="footer-copy">LOOTBOX JR — 100% Open Source (MIT) • dev by rayzien</p></div>
+    </footer>
+
+    <div id="sidebar-placeholder"></div>
+    <script src="/common/common.js"></script>
+    <script src="/common/navigationbar.js"></script>
+    <script src="/common/menue.js"></script>
+</body>
+</html>

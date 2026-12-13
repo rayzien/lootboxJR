@@ -1,0 +1,65 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOOTBOX JR — Profiles</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,900;1,400&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="stylesheet" href="/common/style.css">
+</head>
+<body>
+    <div id="loader"><div class="loader-logo">LOOTBOX JR</div><div class="loader-bar-wrap"><div class="loader-bar"></div></div></div>
+    <div id="cursor"></div><div id="cursor-ring"></div>
+    <div id="bg-wrap"></div><div class="bg-grain"></div><div class="bg-color-bleed"></div><div class="vignette"></div>
+    <div id="wm">LOOTBOX JR</div>
+
+    <div id="notif-toast">
+        <button class="notif-close" onclick="closeToast()">&times;</button>
+        <div class="notif-title" id="nt-title">SYSTEM</div>
+        <div class="notif-body" id="nt-body"></div>
+    </div>
+
+    <div id="header-placeholder"></div>
+
+    <section id="hero" style="min-height:auto; padding-top:105px;">
+        <div class="profiles-shell">
+            <div style="margin-bottom:24px;">
+                <p class="hero-eyebrow">◈ Accounts — Unlimited Tokens &amp; Channels</p>
+                <h1 class="hero-h1" style="margin-bottom:6px;">USER<br><em>PROFILES</em></h1>
+            </div>
+
+            <div class="profiles-grid" id="profiles-container"></div>
+
+            <div class="card" style="max-width:820px; margin-top:10px;">
+                <div class="card-num">AFK_SYS</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
+                    <div>
+                        <h3 style="color:var(--c2); margin-bottom:4px;">AFK DM Auto-Responder</h3>
+                        <p>Automatically replies to direct messages using account custom messages or <code>phrases.txt</code>.</p>
+                    </div>
+                    <div class="toggle-switch" id="afkSwitch" onclick="toggleSettingBool('afk_enabled', 'afkSwitch', false)"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-top">
+            <div class="footer-logo">LOOTBOX JR</div>
+            <ul class="footer-links">
+                <li><a href="/">◈ Home</a></li>
+                <li><a href="/history">◉ History</a></li>
+                <li><a href="/settings">◫ Settings</a></li>
+                <li><a href="/about">◎ About</a></li>
+            </ul>
+        </div>
+        <div class="footer-bottom"><p class="footer-copy">LOOTBOX JR — 100% Open Source (MIT) • dev by rayzien</p></div>
+    </footer>
+
+    <div id="sidebar-placeholder"></div>
+    <script src="/common/common.js"></script>
+    <script src="/common/navigationbar.js"></script>
+    <script src="/common/menue.js"></script>
+</body>
+</html>

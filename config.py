@@ -1,19 +1,20 @@
+"""
+config.py — Lightweight Configuration Wrapper for LOOTBOX JR
+"""
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 class Config:
-    """
-    Main application configuration.
-    Reads from environment variables with sensible defaults.
-    """
-    APP_NAME = os.getenv("APP_NAME", "Owoloot")
+    """Application defaults hydrated from environment / .env."""
+    APP_NAME = os.getenv("PROJECT_NAME", os.getenv("APP_NAME", "LOOTBOX JR"))
     DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "t")
-    HOST = os.getenv("HOST", "127.0.0.1")
-    PORT = int(os.getenv("PORT", 8000))
-    
-    # Discord token for Discum (replace with your actual token in environment variables)
-    DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "YOUR_DISCORD_TOKEN_HERE")
-    
-    # Add other global configuration variables here
-    API_VERSION = "v1"
+    HOST = os.getenv("HOST", "0.0.0.0")
+    PORT = int(os.getenv("PORT", 8080))
+    DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "")
+    API_VERSION = "v2"
+
 
 config = Config()

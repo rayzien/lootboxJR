@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: lootbox-jr
+    env: docker
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: LBJR_WORKER
+        value: "1"
+      - key: RENDER
+        value: "true"
+      - key: SUPABASE_ENABLED
+        value: "true"
+      - key: SUPABASE_SYNC_HISTORY
+        value: "true"
+      - key: PROJECT_NAME
+        value: LOOTBOX JR
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: OWO_CHANNEL
+        sync: false
+      - key: LISTENER_ID
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: SUPABASE_ACCESS_TOKEN
+        sync: false

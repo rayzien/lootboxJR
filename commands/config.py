@@ -1,20 +1,36 @@
 """
-Configuration specific to the commands module.
+commands/config.py — Command configuration defaults for LOOTBOX JR
 """
 
-# Define any command-specific settings here
-COMMAND_PREFIX = "/"
-
-# List of allowed commands or enabled features
+COMMAND_PREFIX = "."
 ENABLED_COMMANDS = [
-    "start",
-    "stop",
+    "help",
+    "ping",
     "status",
-    "help"
+    "history",
+    "prefix",
+    "say",
+    "set",
+    "cid",
+    "uid",
+    "addl",
+    "dashboard",
+    "allow",
+    "block",
+    "purge",
+    "owo",
+    "hunt",
+    "battle",
+    "pray",
+    "daily",
+    "cash",
+    "lb",
+    "cooldown",
+    "stop",
+    "resume",
 ]
-
-# Command timeouts (in seconds)
 DEFAULT_TIMEOUT = 30
+
 
 class CommandConfig:
     def __init__(self):
@@ -24,5 +40,6 @@ class CommandConfig:
 
     def is_enabled(self, command_name: str) -> bool:
         return command_name in self.enabled
+
 
 command_config = CommandConfig()

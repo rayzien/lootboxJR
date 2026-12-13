@@ -1,0 +1,58 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOOTBOX JR — History</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,900;1,400&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="stylesheet" href="/common/style.css">
+</head>
+<body>
+    <div id="loader"><div class="loader-logo">LOOTBOX JR</div><div class="loader-bar-wrap"><div class="loader-bar"></div></div></div>
+    <div id="cursor"></div><div id="cursor-ring"></div>
+    <div id="bg-wrap"></div><div class="bg-grain"></div><div class="bg-color-bleed"></div><div class="vignette"></div>
+    <div id="wm">LOOTBOX JR</div>
+
+    <div id="notif-toast">
+        <button class="notif-close" onclick="closeToast()">&times;</button>
+        <div class="notif-title" id="nt-title">SYSTEM</div>
+        <div class="notif-body" id="nt-body"></div>
+    </div>
+
+    <div id="header-placeholder"></div>
+
+    <section id="hero">
+        <p class="hero-eyebrow">◈ Database — Ledger</p>
+        <h1 class="hero-h1">OWO<br><em>HISTORY</em></h1>
+
+        <div style="margin-top:26px; display:flex; gap:14px; flex-wrap:wrap;">
+            <input type="text" id="searchHistory" placeholder="Search lootboxes, cash, hunts..." style="flex:1 1 240px; margin-bottom:0;">
+            <select id="filterHistory" style="flex:0 1 200px; margin-bottom:0;">
+                <option value="all">All Activity</option>
+                <option value="HUNT">Hunts</option>
+                <option value="BATTLE">Battles</option>
+                <option value="LOOTBOX">Lootboxes</option>
+                <option value="CRATE">Crates</option>
+                <option value="DAILY">Daily</option>
+                <option value="PRAY">Pray / Curse</option>
+                <option value="CASH">Cash Syncs</option>
+                <option value="CAPTCHA">Captcha Events</option>
+            </select>
+            <button type="button" class="btn btn-primary" onclick="clearOwoHistory()">Clear History</button>
+        </div>
+
+        <div class="history-cards" id="historyGallery"></div>
+    </section>
+
+    <footer>
+        <div class="footer-top"><div class="footer-logo">LOOTBOX JR</div></div>
+        <div class="footer-bottom"><p class="footer-copy">LOOTBOX JR — 100% Open Source (MIT) • dev by rayzien</p></div>
+    </footer>
+
+    <div id="sidebar-placeholder"></div>
+    <script src="/common/common.js"></script>
+    <script src="/common/navigationbar.js"></script>
+    <script src="/common/menue.js"></script>
+</body>
+</html>
