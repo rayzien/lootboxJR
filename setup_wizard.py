@@ -1,6 +1,6 @@
 """
 setup_wizard.py — Zero-dependency interactive setup wizard for LOOTBOX JR.
-Supports shared Supabase `.env` (`lbjr_*` tables) or local config.txt mode.
+Supports shared Supabase `.env` (`jr_*` tables) or local config.txt mode.
 """
 import json
 import os
@@ -12,12 +12,12 @@ ENV_PATH = os.path.join(BASE_DIR, ".env")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.txt")
 
 SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS public.lbjr_config (
+CREATE TABLE IF NOT EXISTS public.jr_config (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE TABLE IF NOT EXISTS public.lbjr_history (
+CREATE TABLE IF NOT EXISTS public.jr_history (
     id BIGSERIAL PRIMARY KEY,
     event_time TEXT NOT NULL DEFAULT '',
     event_type TEXT NOT NULL DEFAULT 'OWO',
@@ -28,14 +28,14 @@ CREATE TABLE IF NOT EXISTS public.lbjr_history (
     status TEXT NOT NULL DEFAULT 'success',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE TABLE IF NOT EXISTS public.lbjr_logs (
+CREATE TABLE IF NOT EXISTS public.jr_logs (
     id BIGSERIAL PRIMARY KEY,
     log_time TEXT NOT NULL DEFAULT '',
     message TEXT NOT NULL DEFAULT '',
     level TEXT NOT NULL DEFAULT 'INFO',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE TABLE IF NOT EXISTS public.lbjr_runtime_state (
+CREATE TABLE IF NOT EXISTS public.jr_runtime_state (
     node_key TEXT PRIMARY KEY,
     engine_state TEXT NOT NULL DEFAULT 'running',
     last_event TEXT NOT NULL DEFAULT '',
@@ -71,7 +71,7 @@ def _provision_schema(url, access_token):
     )
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
-            return resp.status in (200, 201), "lbjr_* tables verified"
+            return resp.status in (200, 201), "jr_* tables verified"
     except Exception as e:
         return False, str(e)
 
@@ -90,7 +90,7 @@ def run_interactive_setup():
                     k, v = s.split("=", 1)
                     existing_env[k.strip()] = v.strip()
 
-    use_sb = _ask("Use Supabase cloud persistence (.env -> lbjr_* tables)? [Y/n]", "Y").lower() in ("y", "yes", "")
+    use_sb = _ask("Use Supabase cloud persistence (.env -> jr_* tables)? [Y/n]", "Y").lower() in ("y", "yes", "")
     if use_sb:
         sb_url = _ask("SUPABASE_URL", existing_env.get("SUPABASE_URL", ""))
         sb_key = _ask("SUPABASE_KEY", existing_env.get("SUPABASE_KEY", ""))

@@ -134,7 +134,7 @@ def normalize_custom_loops(loops_raw):
 
 
 def get_custom_loops(config=None):
-    """Returns normalized custom OwO command sequences from config / Supabase `lbjr_config`."""
+    """Returns normalized custom OwO command sequences from config / Supabase `jr_config`."""
     cfg = config if config is not None else read_config()
     raw = cfg.get("custom_loops", "")
     if not str(raw or "").strip():
@@ -258,7 +258,7 @@ def _merge_defaults(cfg):
 
 
 def read_config():
-    """Reads config from Supabase `lbjr_config` when active; otherwise reads `config.txt`."""
+    """Reads config from Supabase `jr_config` when active; otherwise reads `config.txt`."""
     with _CONFIG_RW_LOCK:
         if _is_supabase_env_active():
             now = time.time()
@@ -292,7 +292,7 @@ def read_config():
 
 
 def write_config(config_dict, sync=True):
-    """Atomically merges updates into Supabase `lbjr_config` (and `config.txt` if present)."""
+    """Atomically merges updates into Supabase `jr_config` (and `config.txt` if present)."""
     config_path = os.path.join(BASE_DIR, "config.txt")
     raw_updates = dict(config_dict or {})
     delete_keys = [
@@ -360,7 +360,7 @@ def write_config(config_dict, sync=True):
 
 
 def delete_config_keys(keys):
-    """Deletes removed keys from cache, Supabase `lbjr_config`, and `config.txt`."""
+    """Deletes removed keys from cache, Supabase `jr_config`, and `config.txt`."""
     target_keys = [str(k).strip() for k in (keys or []) if str(k).strip() and str(k).strip() not in _SUPABASE_ENV_ONLY_KEYS]
     if not target_keys:
         return read_config()

@@ -5,7 +5,7 @@
 
 window.PROJECT_INFO = {
     name: 'LOOTBOX JR',
-    version: 'v2.1.0',
+    version: 'v2.1.1',
     developer: 'rayzien'
 };
 
@@ -348,7 +348,7 @@ async function toggleMasterEngine() {
 function _classifyLogCategory(msg) {
     const m = String(msg || '').toUpperCase();
     if (m.includes('ERROR') || m.includes('FAIL') || m.includes('CRASH') || m.includes('CAPTCHA')) return 'error';
-    if (m.includes('SUPABASE') || m.includes('LBJR_')) return 'supabase';
+    if (m.includes('SUPABASE') || m.includes('JR_') || m.includes('LBJR_')) return 'supabase';
     if (m.includes('[CMD') || m.includes('CMD TRACK')) return 'cmd';
     if (m.includes('LOOTBOX') || m.includes('CRATE') || m.includes('CASH') || m.includes('COWONCY')) return 'loot';
     if (m.includes('HUNT') || m.includes('BATTLE')) return 'hunt';
@@ -558,7 +558,7 @@ async function saveAllSettings() {
         delta.listener_id = ids.join(',');
     }
     await pushConfig(delta);
-    showToast('SETTINGS SAVED', 'Synchronized with runtime & Supabase lbjr_config.');
+    showToast('SETTINGS SAVED', 'Synchronized with runtime & Supabase jr_config.');
 }
 
 async function loadUserProfiles(save = false) {
@@ -1334,7 +1334,7 @@ async function saveCustomLoops(silent = false) {
         if (data.success && Array.isArray(data.loops)) {
             customLoops = data.loops;
             renderLoopMaker();
-            if (!silent) showToast('LOOPS SAVED', 'Custom loops synced to runtime & Supabase lbjr_config.');
+            if (!silent) showToast('LOOPS SAVED', 'Custom loops synced to runtime & Supabase jr_config.');
         } else {
             showToast('SAVE FAILED', data.error || 'Unable to save loops.');
         }

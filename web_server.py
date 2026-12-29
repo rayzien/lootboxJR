@@ -150,7 +150,7 @@ async def _lifespan(_app):
     yield
 
 
-app = FastAPI(title="LOOTBOX JR", version="2.1.0", lifespan=_lifespan)
+app = FastAPI(title="LOOTBOX JR", version="2.1.1", lifespan=_lifespan)
 
 app.add_middleware(
     CORSMiddleware,

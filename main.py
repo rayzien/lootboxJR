@@ -1,6 +1,6 @@
 """
 main.py — LOOTBOX JR Auto-Bootstrap, Termux Adaptor, Always-On Supervisor & Hot Multi-Account Host
-Dedicated lightweight OwO stack. Reuses Supabase via isolated `lbjr_*` tables.
+Dedicated lightweight OwO stack. Reuses Supabase via isolated `jr_*` tables.
 """
 import os
 import shutil
@@ -248,7 +248,7 @@ def reconcile_account_instances():
                 thr.start()
 
         if not ACTIVE_INSTANCES and not _WAITING_LOGGED["done"]:
-            logger.add_log("No active Discord tokens configured yet. Add one in Profiles or Supabase lbjr_config.")
+            logger.add_log("No active Discord tokens configured yet. Add one in Profiles or Supabase jr_config.")
             _WAITING_LOGGED["done"] = True
         elif ACTIVE_INSTANCES:
             _WAITING_LOGGED["done"] = False
@@ -268,7 +268,7 @@ def main_worker():
 
     try:
         if supabase.sync_startup_state():
-            logger.add_log("[SUPABASE] Synced remote crash-recovery state from isolated lbjr_* tables.")
+            logger.add_log("[SUPABASE] Synced remote crash-recovery state from isolated jr_* tables.")
     except Exception as sb_err:
         print(f"[{PROJECT_NAME}] [SUPABASE] Startup sync skipped: {sb_err}")
 

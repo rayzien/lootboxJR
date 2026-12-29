@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Render Deploy](https://img.shields.io/badge/Deploy-Render-46E3B7.svg?style=for-the-badge&logo=render)](https://render.com/)
 
-*Dark obsidian crimson UI, unlimited multi-account OwO automation (Hunt, Battle, Pray/Curse, Daily, Lootboxes, Cowoncy Sync), persistent OwO captcha lock, isolated Supabase `lbjr_*` tables, zero AI/ML bloat, and zero emojis.*
+*Dark obsidian crimson UI, unlimited multi-account OwO automation (Hunt, Battle, Pray/Curse, Daily, Lootboxes, Cowoncy Sync), persistent OwO captcha lock, isolated Supabase `jr_*` tables, zero AI/ML bloat, and zero emojis.*
 
 </div>
 
@@ -21,8 +21,8 @@
 - **Unlimited Multi-Account Profiles:** Add, toggle, edit, and delete Discord tokens (`token`, `token2`, ...) live without restarts, complete with real Discord user PFPs, server icons, and unlimited channel selection.
 - **Automated OwO Loops:** Randomized Hunt, Battle, Pray/Curse, 12-hour Daily, Lootbox/Crate Opener (`owo lb all` / `owo crate all`), and Cowoncy balance scraping (`owo cash`).
 - **Custom Economy & Command Loop Maker (`/loops`):** Visual step-by-step workflow designer to chain OwO Economy commands (`cash`, `daily`, `quest`, `checklist`, `vote`, `shop`, `buy`, `inv`, `give`) and grind commands in any order with custom wait times, random jitter, repeat intervals, and `.loop` Discord triggers.
-- **Persistent OwO Captcha Shield:** Detects OwO human verification prompts in any DM or channel, halts all loops immediately, persists `captcha_paused=true` and the exact link to Supabase `lbjr_config`, surfaces a live verification banner across every page, and resumes cleanly via Dashboard button or Discord `.resume`.
-- **Isolated Supabase Cloud Persistence (`lbjr_*`):** Uses `.env` credentials (`SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_ACCESS_TOKEN`) to auto-create and sync `lbjr_config`, `lbjr_history`, `lbjr_logs`, and `lbjr_runtime_state` without touching any other tables in shared Supabase projects.
+- **Persistent OwO Captcha Shield:** Detects OwO human verification prompts in any DM or channel, halts all loops immediately, persists `captcha_paused=true` and the exact link to Supabase `jr_config`, surfaces a live verification banner across every page, and resumes cleanly via Dashboard button or Discord `.resume`.
+- **Isolated Supabase Cloud Persistence (`jr_*`):** Uses `.env` credentials (`SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_ACCESS_TOKEN`) to auto-create and sync `jr_config`, `jr_history`, `jr_logs`, and `jr_runtime_state` without touching any other tables in shared Supabase projects.
 
 ---
 

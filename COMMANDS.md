@@ -3,7 +3,7 @@
 > **Research Scope:** Verified Discord **OwO Bot** (`408785106942164992`) command catalogue, aliases, safety tiers, and `owo_engine.py` automation mapping.
 > **Prefix Convention:** Default bot prefix is `owo` (case-insensitive). Single-letter shorthands typically substitute `w` where enabled (e.g., `wh` for `owo hunt`, `wb` for `owo battle`, `wz` for `owo zoo`, `wc` for `owo crate`, `wlb` for `owo lootbox`).
 > **Grounding Sources:** OwO Bot Fandom Wiki, OwO Bot guides/store docs, and Top.gg docs (checked `2026-12-13`).
-> **Live Execution Status:** `PENDING_LIVE_RUN` — `LOOTBOX JR` currently has no active Discord token (`token=""`) or target channel (`owo_channel=""`) configured in `lbjr_config`. Configure a test token + channel in Profiles before dispatching live probes.
+> **Live Execution Status:** `PENDING_LIVE_RUN` — `LOOTBOX JR` currently has no active Discord token (`token=""`) or target channel (`owo_channel=""`) configured in `jr_config`. Configure a test token + channel in Profiles before dispatching live probes.
 
 ---
 
@@ -142,7 +142,7 @@ All commands below risk Cowoncy balances and should **not** be run unattended du
 
 ## 9. One-by-One Live Research Log (Template Ready for Active Channel)
 
-Once a valid Discord token and target `owo_channel` are saved in `LOOTBOX JR` (`/profiles` -> Supabase `lbjr_config`), run **non-destructive** batches spaced at `>= 4.5s` intervals (with `owo_engine.py` captcha guard armed) to record exact Discord response embeds and regex signatures below:
+Once a valid Discord token and target `owo_channel` are saved in `LOOTBOX JR` (`/profiles` -> Supabase `jr_config`), run **non-destructive** batches spaced at `>= 4.5s` intervals (with `owo_engine.py` captcha guard armed) to record exact Discord response embeds and regex signatures below:
 
 | Order | Command Probe | Safety Tier | Observed Status | Key Response Fields / Regex Captured | Notes |
 | :---: | :--- | :--- | :--- | :--- | :--- |

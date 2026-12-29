@@ -1,6 +1,6 @@
 """
 supabase.py — Supabase Persistence & Crash-Recovery Layer for LOOTBOX JR
-Uses isolated `lbjr_*` tables on the shared Supabase project so `zeus_*` tables remain untouched.
+Uses isolated `jr_*` tables on the shared Supabase project so `zeus_*` tables remain untouched.
 """
 from datetime import datetime, timezone
 import json
@@ -19,19 +19,34 @@ load_dotenv()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 SUPABASE_TABLES = [
-    "lbjr_config",
-    "lbjr_history",
-    "lbjr_logs",
-    "lbjr_runtime_state",
+    "jr_config",
+    "jr_history",
+    "jr_logs",
+    "jr_runtime_state",
 ]
 
 SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS public.lbjr_config (
+DO $$
+BEGIN
+    IF to_regclass('public.lbjr_config') IS NOT NULL AND to_regclass('public.jr_config') IS NULL THEN
+        ALTER TABLE public.lbjr_config RENAME TO jr_config;
+    END IF;
+    IF to_regclass('public.lbjr_history') IS NOT NULL AND to_regclass('public.jr_history') IS NULL THEN
+        ALTER TABLE public.lbjr_history RENAME TO jr_history;
+    END IF;
+    IF to_regclass('public.lbjr_logs') IS NOT NULL AND to_regclass('public.jr_logs') IS NULL THEN
+        ALTER TABLE public.lbjr_logs RENAME TO jr_logs;
+    END IF;
+    IF to_regclass('public.lbjr_runtime_state') IS NOT NULL AND to_regclass('public.jr_runtime_state') IS NULL THEN
+        ALTER TABLE public.lbjr_runtime_state RENAME TO jr_runtime_state;
+    END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS public.jr_config (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE TABLE IF NOT EXISTS public.lbjr_history (
+CREATE TABLE IF NOT EXISTS public.jr_history (
     id BIGSERIAL PRIMARY KEY,
     event_time TEXT NOT NULL DEFAULT '',
     event_type TEXT NOT NULL DEFAULT 'OWO',
@@ -42,24 +57,24 @@ CREATE TABLE IF NOT EXISTS public.lbjr_history (
     status TEXT NOT NULL DEFAULT 'success',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE TABLE IF NOT EXISTS public.lbjr_logs (
+CREATE TABLE IF NOT EXISTS public.jr_logs (
     id BIGSERIAL PRIMARY KEY,
     log_time TEXT NOT NULL DEFAULT '',
     message TEXT NOT NULL DEFAULT '',
     level TEXT NOT NULL DEFAULT 'INFO',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE TABLE IF NOT EXISTS public.lbjr_runtime_state (
+CREATE TABLE IF NOT EXISTS public.jr_runtime_state (
     node_key TEXT PRIMARY KEY,
     engine_state TEXT NOT NULL DEFAULT 'running',
     last_event TEXT NOT NULL DEFAULT '',
     checkpoint_json TEXT NOT NULL DEFAULT '{}',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-ALTER TABLE public.lbjr_config ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.lbjr_history ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.lbjr_logs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.lbjr_runtime_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.jr_config ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.jr_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.jr_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.jr_runtime_state ENABLE ROW LEVEL SECURITY;
 """.strip()
 
 _CONFIG_SKIP_KEYS = {"supabase_url", "supabase_key", "supabase_access_token", "supabase_enabled"}
@@ -77,8 +92,8 @@ def extract_project_ref(supabase_url):
     return host.split(".")[0] if host else ""
 
 
-def ensure_lbjr_schema(access_token, project_ref=None, supabase_url=""):
-    """Creates all 4 isolated `lbjr_*` tables via Supabase Management API SQL."""
+def ensure_jr_schema(access_token, project_ref=None, supabase_url=""):
+    """Creates all 4 isolated `jr_*` tables (renaming legacy `lbjr_*` if present) via Supabase Management API SQL."""
     ref = project_ref or extract_project_ref(supabase_url)
     if not access_token or not ref:
         return False, "Missing access token or project ref"
@@ -93,8 +108,11 @@ def ensure_lbjr_schema(access_token, project_ref=None, supabase_url=""):
         timeout=15,
     )
     if resp.status_code in (200, 201):
-        return True, "lbjr_* schema ready"
+        return True, "jr_* schema ready"
     return False, f"HTTP {resp.status_code}: {resp.text[:200]}"
+
+
+ensure_lbjr_schema = ensure_jr_schema
 
 
 def is_history_supabase_enabled():
@@ -103,7 +121,7 @@ def is_history_supabase_enabled():
 
 
 class SupabaseStore:
-    """Lightweight REST client syncing LOOTBOX JR state to isolated Supabase `lbjr_*` tables."""
+    """Lightweight REST client syncing LOOTBOX JR state to isolated Supabase `jr_*` tables."""
 
     def __init__(self, url=None, api_key=None, access_token=None, enabled=None):
         cfg = read_local_config()
@@ -144,7 +162,7 @@ class SupabaseStore:
             return False
         try:
             r = requests.get(
-                f"{self._rest('lbjr_runtime_state')}?select=node_key&limit=1",
+                f"{self._rest('jr_runtime_state')}?select=node_key&limit=1",
                 headers=self._headers(),
                 timeout=6,
             )
@@ -152,14 +170,14 @@ class SupabaseStore:
         except Exception:
             return False
 
-    # ── Config (`lbjr_config`) ───────────────────────────────────────────────
+    # ── Config (`jr_config`) ─────────────────────────────────────────────────
 
     def pull_config(self):
         if not self.is_configured():
             return {}
         try:
             r = requests.get(
-                f"{self._rest('lbjr_config')}?select=key,value",
+                f"{self._rest('jr_config')}?select=key,value",
                 headers=self._headers(),
                 timeout=8,
             )
@@ -186,7 +204,7 @@ class SupabaseStore:
             return True
         try:
             r = requests.post(
-                self._rest("lbjr_config"),
+                self._rest("jr_config"),
                 headers=self._headers(prefer="resolution=merge-duplicates,return=minimal"),
                 json=payload,
                 timeout=8,
@@ -202,7 +220,7 @@ class SupabaseStore:
         try:
             quoted = ",".join(quote(k, safe="") for k in target_keys)
             r = requests.delete(
-                f"{self._rest('lbjr_config')}?key=in.({quoted})",
+                f"{self._rest('jr_config')}?key=in.({quoted})",
                 headers=self._headers(prefer="return=minimal"),
                 timeout=8,
             )
@@ -210,14 +228,14 @@ class SupabaseStore:
         except Exception:
             return False
 
-    # ── History (`lbjr_history`) ─────────────────────────────────────────────
+    # ── History (`jr_history`) ───────────────────────────────────────────────
 
     def pull_history(self, limit=500):
         if not self.is_configured():
             return []
         try:
             r = requests.get(
-                f"{self._rest('lbjr_history')}?select=event_time,event_type,item_name,amount,details,account_name,status&order=id.desc&limit={int(limit)}",
+                f"{self._rest('jr_history')}?select=event_time,event_type,item_name,amount,details,account_name,status&order=id.desc&limit={int(limit)}",
                 headers=self._headers(),
                 timeout=10,
             )
@@ -253,7 +271,7 @@ class SupabaseStore:
         }
         try:
             r = requests.post(
-                self._rest("lbjr_history"),
+                self._rest("jr_history"),
                 headers=self._headers(prefer="return=minimal"),
                 json=row,
                 timeout=8,
@@ -267,7 +285,7 @@ class SupabaseStore:
             return False
         try:
             r = requests.delete(
-                f"{self._rest('lbjr_history')}?id=gt.0",
+                f"{self._rest('jr_history')}?id=gt.0",
                 headers=self._headers(),
                 timeout=8,
             )
@@ -275,14 +293,14 @@ class SupabaseStore:
         except Exception:
             return False
 
-    # ── Logs (`lbjr_logs`) ───────────────────────────────────────────────────
+    # ── Logs (`jr_logs`) ─────────────────────────────────────────────────────
 
     def pull_logs(self, limit=250):
         if not self.is_configured():
             return []
         try:
             r = requests.get(
-                f"{self._rest('lbjr_logs')}?select=log_time,message,level&order=id.desc&limit={int(limit)}",
+                f"{self._rest('jr_logs')}?select=log_time,message,level&order=id.desc&limit={int(limit)}",
                 headers=self._headers(),
                 timeout=8,
             )
@@ -299,7 +317,7 @@ class SupabaseStore:
             return False
         try:
             r = requests.post(
-                self._rest("lbjr_logs"),
+                self._rest("jr_logs"),
                 headers=self._headers(prefer="return=minimal"),
                 json={"log_time": str(log_time), "message": str(message)[:2000], "level": str(level)[:24]},
                 timeout=5,
@@ -313,7 +331,7 @@ class SupabaseStore:
             return False
         try:
             r = requests.delete(
-                f"{self._rest('lbjr_logs')}?id=gt.0",
+                f"{self._rest('jr_logs')}?id=gt.0",
                 headers=self._headers(),
                 timeout=8,
             )
@@ -321,7 +339,7 @@ class SupabaseStore:
         except Exception:
             return False
 
-    # ── Runtime State (`lbjr_runtime_state`) ─────────────────────────────────
+    # ── Runtime State (`jr_runtime_state`) ───────────────────────────────────
 
     def save_runtime_state(self, node_key, engine_state, last_event="", checkpoint=None):
         if not self.is_configured():
@@ -335,7 +353,7 @@ class SupabaseStore:
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
             r = requests.post(
-                self._rest("lbjr_runtime_state"),
+                self._rest("jr_runtime_state"),
                 headers=self._headers(prefer="resolution=merge-duplicates,return=minimal"),
                 json=payload,
                 timeout=6,
@@ -349,7 +367,7 @@ class SupabaseStore:
             return {}
         try:
             r = requests.get(
-                f"{self._rest('lbjr_runtime_state')}?node_key=eq.{quote(str(node_key), safe='')}&select=node_key,engine_state,last_event,checkpoint_json&limit=1",
+                f"{self._rest('jr_runtime_state')}?node_key=eq.{quote(str(node_key), safe='')}&select=node_key,engine_state,last_event,checkpoint_json&limit=1",
                 headers=self._headers(),
                 timeout=6,
             )
@@ -397,7 +415,7 @@ def run_async_sync(fn, *args, **kwargs):
 
 def sync_startup_state():
     """
-    Bootstraps isolated `lbjr_*` tables and hydrates config/logs/history/state on startup
+    Bootstraps isolated `jr_*` tables and hydrates config/logs/history/state on startup
     so restarts/crashes resume cleanly without altering any `zeus_*` table.
     """
     store = get_supabase_store()
@@ -405,7 +423,7 @@ def sync_startup_state():
         return False
 
     if store.access_token:
-        ensure_lbjr_schema(store.access_token, supabase_url=store.url)
+        ensure_jr_schema(store.access_token, supabase_url=store.url)
 
     from utils import DEFAULT_CONFIG, invalidate_remote_config_cache, set_cached_remote_config
 
