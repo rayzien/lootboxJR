@@ -93,7 +93,9 @@ def bootstrap_and_reexec():
 
     env = os.environ.copy()
     env["LBJR_BOOTSTRAPPED"] = "1"
-    os.execv(venv_py, [venv_py] + sys.argv)
+    if os.name == "nt":
+        raise SystemExit(subprocess.call([venv_py] + sys.argv, env=env))
+    os.execve(venv_py, [venv_py] + sys.argv, env)
 
 
 def find_available_port(start_port=8080):

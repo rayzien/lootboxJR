@@ -13,7 +13,7 @@ function renderNavigationBar() {
             </a>
             <ul class="nav-links">
                 <li><a href="/" data-symbol="◈">Home</a></li>
-                <li><a href="/history" data-symbol="◉">History</a></li>
+                <li><a href="/loops" data-symbol="◉">Loops</a></li>
                 <li><a href="/profiles" data-symbol="◇">Profiles</a></li>
                 <li><a href="/settings" data-symbol="◫">Settings</a></li>
                 <li><a href="/logs" data-symbol="⬡">Logs</a></li>

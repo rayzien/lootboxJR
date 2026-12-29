@@ -34,6 +34,8 @@ COMMANDS_DOC = {
             "daily": ("Dispatch `owo daily` or toggle auto daily.", ".daily [on|off]"),
             "cash": ("Trigger immediate Cowoncy balance sync.", ".cash"),
             "lb": ("Open all lootboxes/crates or toggle auto opener.", ".lb [on|off]"),
+            "loop": ("List, toggle, or execute custom Loop Maker chains.", ".loop [run|on|off <name>]"),
+            "send": ("Send any custom OwO or raw Discord command immediately.", ".send <command>"),
             "cooldown": ("Show current hunt/battle/pray/cash intervals.", ".cooldown"),
             "stop": ("Emergency pause all OwO automation.", ".stop"),
             "resume": ("Clear persistent captcha lock after human verification.", ".resume"),

@@ -51,7 +51,103 @@ DEFAULT_CONFIG = {
     "captcha_detected_at": "",
     "captcha_prev_owo": "",
     "dashboard_url": "",
+    "custom_loops": "",
 }
+
+DEFAULT_STARTER_LOOPS = [
+    {
+        "id": "econ_starter_1",
+        "name": "Economy Routine",
+        "enabled": False,
+        "loop_repeat": True,
+        "repeat_every_sec": 3600,
+        "steps": [
+            {"command": "{prefix} cash", "delay_after_sec": 5.0, "jitter_sec": 1.0, "channel_id": ""},
+            {"command": "{prefix} daily", "delay_after_sec": 6.0, "jitter_sec": 2.0, "channel_id": ""},
+            {"command": "{prefix} quest", "delay_after_sec": 6.0, "jitter_sec": 2.0, "channel_id": ""},
+            {"command": "{prefix} checklist", "delay_after_sec": 6.0, "jitter_sec": 2.0, "channel_id": ""},
+            {"command": "{prefix} inv", "delay_after_sec": 5.0, "jitter_sec": 1.0, "channel_id": ""},
+        ],
+    }
+]
+
+
+def normalize_custom_loops(loops_raw):
+    """Normalizes custom sequential loop definitions into clean, validated dicts."""
+    import json
+    if isinstance(loops_raw, str):
+        s = loops_raw.strip()
+        if not s:
+            return [dict(DEFAULT_STARTER_LOOPS[0], steps=[dict(st) for st in DEFAULT_STARTER_LOOPS[0]["steps"]])]
+        try:
+            loops_raw = json.loads(s)
+        except Exception:
+            return []
+    if not isinstance(loops_raw, list):
+        return []
+
+    cleaned = []
+    for idx, item in enumerate(loops_raw):
+        if not isinstance(item, dict):
+            continue
+        lid = re.sub(r"[^a-zA-Z0-9_-]", "", str(item.get("id") or f"loop_{idx + 1}")) or f"loop_{idx + 1}"
+        name = str(item.get("name") or f"Custom Loop {idx + 1}").strip()[:80]
+        enabled = bool(item.get("enabled", False))
+        loop_repeat = bool(item.get("loop_repeat", True))
+        try:
+            repeat_every = max(5.0, float(item.get("repeat_every_sec", 300) or 300))
+        except (ValueError, TypeError):
+            repeat_every = 300.0
+
+        raw_steps = item.get("steps") if isinstance(item.get("steps"), list) else []
+        norm_steps = []
+        for st in raw_steps:
+            if not isinstance(st, dict):
+                continue
+            cmd = str(st.get("command") or "").strip()[:300]
+            if not cmd:
+                continue
+            try:
+                delay_after = max(2.0, float(st.get("delay_after_sec", 5.0) or 5.0))
+            except (ValueError, TypeError):
+                delay_after = 5.0
+            try:
+                jitter = max(0.0, min(60.0, float(st.get("jitter_sec", 0.0) or 0.0)))
+            except (ValueError, TypeError):
+                jitter = 0.0
+            norm_steps.append({
+                "command": cmd,
+                "delay_after_sec": round(delay_after, 2),
+                "jitter_sec": round(jitter, 2),
+                "channel_id": str(st.get("channel_id") or "").strip(),
+            })
+
+        cleaned.append({
+            "id": lid,
+            "name": name,
+            "enabled": enabled,
+            "loop_repeat": loop_repeat,
+            "repeat_every_sec": round(repeat_every, 2),
+            "steps": norm_steps,
+        })
+    return cleaned
+
+
+def get_custom_loops(config=None):
+    """Returns normalized custom OwO command sequences from config / Supabase `lbjr_config`."""
+    cfg = config if config is not None else read_config()
+    raw = cfg.get("custom_loops", "")
+    if not str(raw or "").strip():
+        return normalize_custom_loops("")
+    return normalize_custom_loops(raw)
+
+
+def save_custom_loops(loops_list):
+    """Validates and persists custom command sequences synchronously to Supabase/config."""
+    import json
+    norm = normalize_custom_loops(loops_list)
+    write_config({"custom_loops": json.dumps(norm)}, sync=True)
+    return norm
 
 _NONCE_COUNTER = itertools.count()
 _NONCE_LOCK = threading.Lock()

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOOTBOX JR — Custom Loop Maker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,900;1,400&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="stylesheet" href="/common/style.css">
+</head>
+<body>
+    <div id="loader"><div class="loader-logo">LOOTBOX JR</div><div class="loader-bar-wrap"><div class="loader-bar"></div></div></div>
+    <div id="cursor"></div><div id="cursor-ring"></div>
+    <div id="bg-wrap"></div><div class="bg-grain"></div><div class="bg-color-bleed"></div><div class="vignette"></div>
+    <div id="wm">LOOTBOX JR</div>
+
+    <div id="notif-toast">
+        <button class="notif-close" onclick="closeToast()">&times;</button>
+        <div class="notif-title" id="nt-title">SYSTEM</div>
+        <div class="notif-body" id="nt-body"></div>
+    </div>
+
+    <div id="header-placeholder"></div>
+
+    <section id="hero">
+        <p class="hero-eyebrow">◉ Sequencer — Custom Economy &amp; Command Loop Maker</p>
+        <h1 class="hero-h1">LOOP<br><em>DESIGNER</em></h1>
+
+        <div id="captcha-alert-banner" style="display:none; margin-top:20px;"></div>
+
+        <div id="loop-live-banner" class="loop-live-banner" style="margin-top:22px;">
+            <span><strong>SEQUENCER READY:</strong> Chain OwO Economy &amp; Grind commands with custom wait timers.</span>
+            <span style="font-family:monospace; color:rgba(255,255,255,0.5);">IDLE</span>
+        </div>
+
+        <div class="loops-layout">
+            <aside class="loops-sidebar-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <h3 style="font-family:'Bebas Neue', sans-serif; font-size:22px; letter-spacing:2px; margin:0;">SAVED LOOPS</h3>
+                    <button type="button" class="btn btn-primary" style="padding:7px 14px; font-size:12px;" onclick="createNewCustomLoop()">+ New Loop</button>
+                </div>
+                <p style="font-size:11.5px; color:rgba(255,255,255,0.52); margin:6px 0 0;">Stored continuously in Supabase <code>lbjr_config</code>. Trigger via UI or <code>.loop run &lt;name&gt;</code>.</p>
+
+                <div id="loops-sidebar-list" class="loop-list-stack">
+                    <div style="color:rgba(255,255,255,0.45); font-size:12px; padding:12px 0;">Loading custom loops...</div>
+                </div>
+
+                <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size:10.5px; letter-spacing:1.2px; color:var(--c2); text-transform:uppercase; font-weight:700; margin-bottom:8px;">1-Click Templates</div>
+                    <div style="display:flex; flex-direction:column; gap:7px;">
+                        <button type="button" class="loop-chip-btn economy" style="text-align:left;" onclick="applyLoopTemplate('economy_daily')">Daily &amp; Economy Routine (daily, quest, checklist, inv, cash)</button>
+                        <button type="button" class="loop-chip-btn" style="text-align:left;" onclick="applyLoopTemplate('grind_cycle')">Quick Grind &amp; Cash Chain (hunt, battle, cash)</button>
+                        <button type="button" class="loop-chip-btn economy" style="text-align:left;" onclick="applyLoopTemplate('shop_gift')">Shop &amp; Crate Sweep (shop, lb all, crate all, cash)</button>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="loop-builder-panel">
+                <div id="loop-builder-empty" style="display:none; text-align:center; padding:42px 20px;">
+                    <h3 style="font-family:'Bebas Neue'; font-size:26px; letter-spacing:2px; margin-bottom:8px;">NO LOOP SELECTED</h3>
+                    <p style="color:rgba(255,255,255,0.56); font-size:13px; margin-bottom:18px;">Create a custom sequence of OwO Economy or Grind commands and define exact wait intervals between each trigger.</p>
+                    <button type="button" class="btn btn-primary" onclick="createNewCustomLoop()">Create First Loop</button>
+                </div>
+
+                <div id="loop-builder-editor">
+                    <div style="display:grid; grid-template-columns:1.5fr 1fr auto auto; gap:14px; align-items:end; padding-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.08);">
+                        <div>
+                            <label style="font-size:11px; color:var(--c2); display:block; margin-bottom:6px; letter-spacing:1px;">LOOP NAME</label>
+                            <input type="text" id="loop-edit-name" style="margin-bottom:0;" oninput="updateActiveLoopField('name', this.value)" placeholder="e.g. Daily &amp; Economy Routine">
+                        </div>
+                        <div>
+                            <label style="font-size:11px; color:var(--c2); display:block; margin-bottom:6px; letter-spacing:1px;">REPEAT EVERY (SECONDS)</label>
+                            <input type="number" min="5" id="loop-edit-repeat" style="margin-bottom:0;" oninput="updateActiveLoopField('repeat_every_sec', this.value)" placeholder="3600">
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                            <span style="font-size:10px; color:rgba(255,255,255,0.58); letter-spacing:1px;">AUTO SCHED</span>
+                            <div class="toggle-switch" id="loop-enabled-switch" onclick="toggleActiveLoopBool('enabled')"></div>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                            <span style="font-size:10px; color:rgba(255,255,255,0.58); letter-spacing:1px;">REPEAT LOOP</span>
+                            <div class="toggle-switch" id="loop-repeat-switch" onclick="toggleActiveLoopBool('loop_repeat')"></div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <span style="font-size:11px; letter-spacing:1.2px; color:var(--c2); font-weight:700; text-transform:uppercase;">Quick Economy &amp; Command Presets (Click to Append Step)</span>
+                            <button type="button" class="loop-mini-btn" onclick="addCustomLoopStep()">+ Add Blank Step</button>
+                        </div>
+                        <div id="loop-presets-bar" class="loop-presets-bar"></div>
+                    </div>
+
+                    <div id="loop-steps-chain" class="loop-steps-chain"></div>
+
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.08);">
+                        <button type="button" class="btn btn-primary" onclick="saveCustomLoops(false)">Save Loops</button>
+                        <button type="button" class="btn btn-ghost-dark" style="border-color:rgba(34,197,94,0.45); color:#86efac;" onclick="runLoopNow()">Run Selected Now</button>
+                        <button type="button" class="btn btn-ghost-dark" onclick="duplicateActiveLoop()">Duplicate</button>
+                        <button type="button" class="btn btn-ghost-dark" style="margin-left:auto; border-color:rgba(239,68,68,0.4); color:#fca5a5;" onclick="deleteActiveLoop()">Delete Loop</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-top">
+            <div class="footer-logo">LOOTBOX JR</div>
+            <ul class="footer-links">
+                <li><a href="/">◈ Home</a></li>
+                <li><a href="/loops">◉ Loops</a></li>
+                <li><a href="/profiles">◇ Profiles</a></li>
+                <li><a href="/settings">◫ Settings</a></li>
+                <li><a href="/about">◎ About</a></li>
+            </ul>
+        </div>
+        <div class="footer-bottom"><p class="footer-copy">LOOTBOX JR — 100% Open Source (MIT) • dev by rayzien</p></div>
+    </footer>
+
+    <div id="sidebar-placeholder"></div>
+    <script src="/common/common.js"></script>
+    <script src="/common/navigationbar.js"></script>
+    <script src="/common/menue.js"></script>
+</body>
+</html>

@@ -29,6 +29,8 @@ from .owo_commands import (
     handle_daily,
     handle_cash,
     handle_lb,
+    handle_loop,
+    handle_send,
     handle_cooldown,
     handle_stop,
     handle_resume,
@@ -101,6 +103,10 @@ def dispatch_command(cmd, args, content, prefix, state, token, channel_id, autho
         return handle_cash(bot, token, channel_id, state)
     if cmd in ("lb", "lootbox", "crate", "crates"):
         return handle_lb(bot, token, channel_id, state, args, update_state_func, mode_hint=cmd)
+    if cmd in ("loop", "loops"):
+        return handle_loop(bot, token, channel_id, state, args=args)
+    if cmd in ("send", "cmd", "custom"):
+        return handle_send(bot, token, channel_id, content, prefix, args)
     if cmd == "cooldown":
         return handle_cooldown(bot, token, channel_id, prefix)
     if cmd == "stop":

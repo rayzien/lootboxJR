@@ -150,7 +150,7 @@ async def _lifespan(_app):
     yield
 
 
-app = FastAPI(title="LOOTBOX JR", version="2.0.0", lifespan=_lifespan)
+app = FastAPI(title="LOOTBOX JR", version="2.1.0", lifespan=_lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -208,10 +208,12 @@ async def page_logs():
     return _read_page("logs.html")
 
 
+@app.get("/loops", response_class=HTMLResponse)
+@app.get("/pages/loops.html", response_class=HTMLResponse)
 @app.get("/history", response_class=HTMLResponse)
 @app.get("/pages/history.html", response_class=HTMLResponse)
-async def page_history():
-    return _read_page("history.html")
+async def page_loops():
+    return _read_page("loops.html")
 
 
 @app.get("/interact", response_class=HTMLResponse)
@@ -347,6 +349,50 @@ async def api_owo_action(payload: dict):
     return JSONResponse(res, status_code=200 if res.get("success") else 400)
 
 
+@app.post("/api/owo/custom")
+async def api_owo_custom_command(payload: dict):
+    from owo_engine import trigger_custom_command
+    cmd_text = str((payload or {}).get("command", "")).strip()
+    channel_id = str((payload or {}).get("channel_id", "")).strip()
+    slot = str((payload or {}).get("slot", "token")).strip() or "token"
+    res = await asyncio.to_thread(trigger_custom_command, cmd_text, channel_id, slot)
+    return JSONResponse(res, status_code=200 if res.get("success") else 400)
+
+
+@app.get("/api/loops")
+async def api_get_loops():
+    from utils import get_custom_loops
+    return JSONResponse({"loops": get_custom_loops()})
+
+
+@app.post("/api/loops")
+async def api_post_loops(request: Request):
+    from utils import save_custom_loops
+    body = await request.json()
+    raw_loops = body.get("loops") if isinstance(body, dict) else body
+    if raw_loops is None:
+        return JSONResponse({"success": False, "error": "Missing loops payload"}, status_code=400)
+    saved = save_custom_loops(raw_loops)
+    logger.add_log(f"[LOOP MAKER] Saved {len(saved)} custom OwO command loop(s).")
+    logger.broadcast_frame({"type": "loops_updated", "data": saved})
+    logger.broadcast_frame({"type": "config", "data": read_config()})
+    return JSONResponse({"success": True, "loops": saved})
+
+
+@app.post("/api/loops/{loop_id}/run")
+async def api_run_loop(loop_id: str, request: Request):
+    from owo_engine import run_custom_loop_once
+    slot = "token"
+    try:
+        body = await request.json()
+        if isinstance(body, dict) and body.get("slot"):
+            slot = str(body["slot"]).strip()
+    except Exception:
+        pass
+    res = await asyncio.to_thread(run_custom_loop_once, loop_id, slot)
+    return JSONResponse(res, status_code=200 if res.get("success") else 400)
+
+
 # ── Logs, History & Command Tracker APIs ─────────────────────────────────────
 
 @app.get("/api/logs")
@@ -475,6 +521,8 @@ async def ws_endpoint(websocket: WebSocket):
         await websocket.send_json({"type": "config", "data": cfg})
         await websocket.send_json({"type": "logs", "data": logger.LOGS[-250:]})
         await websocket.send_json({"type": "owo_history", "data": logger.OWO_HISTORY[:300]})
+        from utils import get_custom_loops
+        await websocket.send_json({"type": "loops_updated", "data": get_custom_loops(cfg)})
         await websocket.send_json({"type": "balance_update", "data": cfg.get("owo_balance", "0")})
         paused = is_captcha_paused(cfg)
         owo_on = str(cfg.get("owo_enabled", "true")).lower() == "true"
@@ -524,6 +572,26 @@ async def ws_endpoint(websocket: WebSocket):
                 res = await asyncio.to_thread(
                     trigger_owo_action,
                     data.get("action", ""),
+                    data.get("channel_id", ""),
+                    data.get("slot", "token"),
+                )
+                await websocket.send_json({"type": "action_result", "data": res})
+
+            elif msg_type == "save_loops":
+                from utils import save_custom_loops
+                saved = save_custom_loops(data.get("data", []))
+                logger.broadcast_frame({"type": "loops_updated", "data": saved})
+
+            elif msg_type == "run_loop":
+                from owo_engine import run_custom_loop_once
+                res = await asyncio.to_thread(run_custom_loop_once, data.get("loop_id", ""), data.get("slot", "token"))
+                await websocket.send_json({"type": "action_result", "data": res})
+
+            elif msg_type == "send_custom_command":
+                from owo_engine import trigger_custom_command
+                res = await asyncio.to_thread(
+                    trigger_custom_command,
+                    data.get("command", ""),
                     data.get("channel_id", ""),
                     data.get("slot", "token"),
                 )

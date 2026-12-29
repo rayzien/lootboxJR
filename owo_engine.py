@@ -11,6 +11,7 @@ import logger
 from utils import (
     OWO_BOT_ID,
     adjust_cowoncy,
+    get_custom_loops,
     increment_counter,
     is_captcha_paused,
     is_owo_captcha_message,
@@ -21,6 +22,121 @@ from utils import (
 
 ACTIVE_OWO_DISPATCHERS = {}
 _DISPATCH_LOCK = threading.Lock()
+_MANUAL_LOOP_EVENTS = {}
+
+
+def _render_loop_command(raw_cmd, owo_prefix="owo"):
+    """Substitutes `{prefix}` placeholder with configured OwO prefix."""
+    cmd = str(raw_cmd or "").strip()
+    if not cmd:
+        return ""
+    pfx = (owo_prefix or "owo").strip()
+    return re.sub(r"\{prefix\}", pfx, cmd, flags=re.IGNORECASE).strip()
+
+
+def _execute_loop_sequence(loop_obj, sender_fn, default_channel_fn, ev, slot_key="token"):
+    """Executes steps of a custom OwO command loop in exact order with per-step delays."""
+    steps = loop_obj.get("steps") or []
+    if not steps:
+        return False
+    loop_id = str(loop_obj.get("id", "loop"))
+    loop_name = str(loop_obj.get("name", loop_id))
+    completed = True
+
+    try:
+        for idx, st in enumerate(steps):
+            if ev.is_set():
+                completed = False
+                return False
+            cfg = read_config()
+            if is_captcha_paused(cfg):
+                logger.add_log(f"[LOOP:{loop_name}] Halted cleanly (captcha lock active).")
+                completed = False
+                break
+
+            owo_prefix = (cfg.get("owo_prefix", "owo") or "owo").strip()
+            cmd_text = _render_loop_command(st.get("command", ""), owo_prefix)
+            if not cmd_text:
+                continue
+
+            target_chan = str(st.get("channel_id") or "").strip() or default_channel_fn(cfg)
+            if not target_chan:
+                logger.add_log(f"[LOOP:{loop_name}] Skipped step {idx + 1}: no target channel configured.", level="WARNING")
+                completed = False
+                break
+
+            logger.broadcast_frame({
+                "type": "loop_progress",
+                "data": {
+                    "loop_id": loop_id,
+                    "loop_name": loop_name,
+                    "step_index": idx,
+                    "total_steps": len(steps),
+                    "command": cmd_text,
+                    "status": "running",
+                },
+            })
+            logger.broadcast_stepper("dispatch", f"[{loop_name}] Step {idx + 1}/{len(steps)}: {cmd_text}")
+
+            ok = sender_fn(target_chan, cmd_text)
+            logger.add_log(f"[LOOP:{loop_name}] Step {idx + 1}/{len(steps)} -> `{cmd_text}` (ok={ok}) in {target_chan}")
+
+            if idx < len(steps) - 1:
+                delay_s = max(2.0, float(st.get("delay_after_sec", 5.0) or 5.0))
+                jitter_s = max(0.0, float(st.get("jitter_sec", 0.0) or 0.0))
+                total_wait = delay_s + (random.uniform(0.0, jitter_s) if jitter_s > 0 else 0.0)
+                logger.add_log(f"[LOOP:{loop_name}] Waiting {total_wait:.1f}s before step {idx + 2}...")
+                if ev.wait(total_wait):
+                    completed = False
+                    return False
+    finally:
+        logger.broadcast_frame({
+            "type": "loop_progress",
+            "data": {
+                "loop_id": loop_id,
+                "loop_name": loop_name,
+                "step_index": -1,
+                "total_steps": len(steps),
+                "command": "",
+                "status": "idle",
+            },
+        })
+        if completed:
+            logger.broadcast_stepper("looted", f"[{loop_name}] Sequence completed")
+    return completed
+
+
+def run_custom_loop_once(loop_id, account_slot="token"):
+    """Runs a saved custom loop one time immediately on the active Discord account."""
+    cfg = read_config()
+    if is_captcha_paused(cfg):
+        return {"success": False, "error": "Bot paused awaiting captcha verification (.resume required)"}
+    loops = get_custom_loops(cfg)
+    target = next((l for l in loops if l["id"] == loop_id or l["name"].lower() == str(loop_id).lower()), None)
+    if not target:
+        return {"success": False, "error": f"Loop '{loop_id}' not found"}
+    if not target.get("steps"):
+        return {"success": False, "error": f"Loop '{target['name']}' has no steps"}
+
+    with _DISPATCH_LOCK:
+        sender = ACTIVE_OWO_DISPATCHERS.get(account_slot) or next(iter(ACTIVE_OWO_DISPATCHERS.values()), None)
+    if not sender:
+        return {"success": False, "error": "No active Discord account gateway online"}
+
+    def _default_chan(c):
+        chans = get_account_channels(c, account_slot)
+        return chans[0] if chans else ""
+
+    if not _default_chan(cfg) and not any(s.get("channel_id") for s in target["steps"]):
+        return {"success": False, "error": "No target channel configured in Profiles"}
+
+    stop_ev = _MANUAL_LOOP_EVENTS.get(account_slot) or threading.Event()
+    threading.Thread(
+        target=_execute_loop_sequence,
+        args=(target, sender, _default_chan, stop_ev, account_slot),
+        daemon=True,
+    ).start()
+    return {"success": True, "loop_id": target["id"], "name": target["name"], "steps": len(target["steps"])}
 
 
 def _slot_suffix(slot_key):
@@ -135,13 +251,21 @@ def _is_owo_author(author):
 
 
 def trigger_owo_action(action, channel_id="", account_slot="token"):
-    """Immediately dispatches a single OwO command from the UI or Discord command handler."""
-    clean_action = str(action or "").strip().lower()
+    """Immediately dispatches an OwO command (single or with args) from UI or Discord handler."""
+    parts = str(action or "").strip().split()
+    clean_action = parts[0].lower() if parts else ""
+    extra_args = " ".join(parts[1:]).strip()
     cmd_map = {
         "cash": "cash",
         "balance": "cash",
         "hunt": "hunt",
         "battle": "battle",
+        "pets": "pets",
+        "pet": "pets",
+        "team": "team",
+        "teams": "team",
+        "setteam": "setteam",
+        "rename": "rename",
         "pray": "pray",
         "curse": "curse",
         "daily": "daily",
@@ -150,16 +274,45 @@ def trigger_owo_action(action, channel_id="", account_slot="token"):
         "crate": "crate all",
         "quest": "quest",
         "checklist": "checklist",
+        "shop": "shop",
+        "inv": "inv",
+        "inventory": "inv",
+        "vote": "vote",
+        "buy": "buy",
+        "give": "give",
+        "slots": "slots",
+        "coinflip": "coinflip",
+        "blackjack": "blackjack",
+        "lottery": "lottery",
+        "highlow": "highlow",
+        "mines": "mines",
     }
-    suffix = cmd_map.get(clean_action)
-    if not suffix:
+    base_cmd = cmd_map.get(clean_action)
+    if not base_cmd:
         return {"success": False, "error": f"Unknown OwO action: {clean_action}"}
 
+    suffix = f"{base_cmd} {extra_args}".strip() if extra_args else base_cmd
+    res = trigger_custom_command(f"{{prefix}} {suffix}", channel_id=channel_id, account_slot=account_slot)
+    if res.get("success"):
+        res["action"] = clean_action
+    return res
+
+
+def trigger_custom_command(command_text, channel_id="", account_slot="token", respect_captcha=True):
+    """Immediately sends any custom command or message (`{prefix}` supported) via active Discord gateway."""
+    raw = str(command_text or "").strip()
+    if not raw:
+        return {"success": False, "error": "Command text cannot be empty"}
+
     cfg = read_config()
-    if is_captcha_paused(cfg):
+    if respect_captcha and is_captcha_paused(cfg):
         return {"success": False, "error": "Bot paused awaiting captcha verification (.resume required)"}
 
     owo_prefix = (cfg.get("owo_prefix", "owo") or "owo").strip()
+    rendered = _render_loop_command(raw, owo_prefix)
+    if not rendered:
+        return {"success": False, "error": "Rendered command is empty"}
+
     with _DISPATCH_LOCK:
         sender = ACTIVE_OWO_DISPATCHERS.get(account_slot) or next(iter(ACTIVE_OWO_DISPATCHERS.values()), None)
     if not sender:
@@ -172,9 +325,10 @@ def trigger_owo_action(action, channel_id="", account_slot="token"):
     if not target_chan:
         return {"success": False, "error": "No target channel configured in Profiles"}
 
-    text_cmd = f"{owo_prefix} {suffix}".strip()
-    ok = sender(target_chan, text_cmd)
-    return {"success": bool(ok), "action": clean_action, "command": text_cmd, "channel_id": target_chan}
+    ok = sender(target_chan, rendered)
+    logger.add_log(f"[CUSTOM CMD] `{rendered}` -> {target_chan} (ok={bool(ok)})")
+    logger.broadcast_stepper("dispatch", f"Sent `{rendered}`")
+    return {"success": bool(ok), "action": "custom", "command": rendered, "channel_id": target_chan}
 
 
 def setup(bot, token, slot_key="token", stop_event=None):
@@ -216,6 +370,7 @@ def setup(bot, token, slot_key="token", stop_event=None):
 
     with _DISPATCH_LOCK:
         ACTIVE_OWO_DISPATCHERS[slot_key] = _safe_send
+        _MANUAL_LOOP_EVENTS[slot_key] = ev
 
     @bot.gateway.command
     def _on_owo_gateway(resp):
@@ -420,10 +575,58 @@ def setup(bot, token, slot_key="token", stop_event=None):
 
             ev.wait(1.5)
 
+    def _custom_loops_worker():
+        if ev.wait(6.0):
+            return
+        next_run_map = {}
+        while not ev.is_set():
+            try:
+                cfg = read_config()
+                if is_captcha_paused(cfg):
+                    ev.wait(3.0)
+                    continue
+                owo_on = str(cfg.get("owo_enabled", "true")).lower() == "true"
+                bot_st = str(cfg.get("bot_status", "running")).lower()
+                if not owo_on or bot_st != "running":
+                    ev.wait(3.0)
+                    continue
+
+                loops = get_custom_loops(cfg)
+                now = time.time()
+
+                def _pick_chan(c):
+                    chans = get_account_channels(c, slot_key)
+                    return random.choice(chans) if chans else ""
+
+                for lp in loops:
+                    if ev.is_set() or is_captcha_paused():
+                        break
+                    if not lp.get("enabled") or not lp.get("steps"):
+                        continue
+                    lid = lp["id"]
+                    due = next_run_map.get(lid, 0.0)
+                    if now >= due:
+                        ok = _execute_loop_sequence(lp, _safe_send, _pick_chan, ev, slot_key=slot_key)
+                        repeat_sec = max(5.0, float(lp.get("repeat_every_sec", 300) or 300))
+                        next_run_map[lid] = time.time() + repeat_sec
+                        if not lp.get("loop_repeat", True) and ok:
+                            updated = [
+                                (dict(x, enabled=False) if x["id"] == lid else x)
+                                for x in get_custom_loops()
+                            ]
+                            from utils import save_custom_loops
+                            saved = save_custom_loops(updated)
+                            logger.broadcast_frame({"type": "loops_updated", "data": saved})
+            except Exception as e:
+                logger.add_log(f"[{slot_key}] Custom Loop worker error: {e}", level="ERROR")
+            ev.wait(2.0)
+
     threading.Thread(target=_automation_loop, daemon=True).start()
-    logger.add_log(f"OwO Engine armed for account [{slot_key}].")
+    threading.Thread(target=_custom_loops_worker, daemon=True).start()
+    logger.add_log(f"OwO Engine + Custom Loop Sequencer armed for account [{slot_key}].")
 
 
 def unregister_dispatcher(slot_key):
     with _DISPATCH_LOCK:
         ACTIVE_OWO_DISPATCHERS.pop(slot_key, None)
+        _MANUAL_LOOP_EVENTS.pop(slot_key, None)

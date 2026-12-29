@@ -5,7 +5,7 @@
 
 window.PROJECT_INFO = {
     name: 'LOOTBOX JR',
-    version: 'v2.0.0',
+    version: 'v2.1.0',
     developer: 'rayzien'
 };
 
@@ -26,6 +26,9 @@ let activeTargetToken = '';
 let guildChannelNamesCache = {};
 let navbarProfileTokenLoaded = '';
 let selfListenEnabled = false;
+let customLoops = [];
+let activeLoopId = '';
+let activeRunningLoopState = { loop_id: '', loop_name: '', step_index: 0, total_steps: 0, command: '', status: 'idle' };
 
 try {
     const savedNotif = localStorage.getItem('lbjr_notif_history');
@@ -982,8 +985,384 @@ function connectWebSocket() {
         } else if (frame.type === 'action_result') {
             const d = frame.data || {};
             showToast(d.success ? 'ACTION OK' : 'ACTION FAILED', d.success ? `Done: ${d.action || ''}` : (d.error || 'Error'));
+        } else if (frame.type === 'loops_updated') {
+            if (Array.isArray(frame.data)) {
+                customLoops = frame.data;
+                if (!activeLoopId || !customLoops.some(l => l.id === activeLoopId)) {
+                    activeLoopId = customLoops.length ? customLoops[0].id : '';
+                }
+                renderLoopMaker();
+            }
+        } else if (frame.type === 'loop_progress') {
+            const d = frame.data || {};
+            activeRunningLoopState = d;
+            renderLoopMaker();
         }
     };
+}
+
+/* ── Custom Economy & Command Loop Maker ── */
+const LOOP_PRESETS = [
+    { label: 'cash', cmd: '{prefix} cash', delay: 3, eco: true },
+    { label: 'daily', cmd: '{prefix} daily', delay: 4, eco: true },
+    { label: 'quest', cmd: '{prefix} quest', delay: 4, eco: true },
+    { label: 'checklist', cmd: '{prefix} checklist', delay: 4, eco: true },
+    { label: 'inv', cmd: '{prefix} inv', delay: 4, eco: true },
+    { label: 'shop', cmd: '{prefix} shop', delay: 4, eco: true },
+    { label: 'vote', cmd: '{prefix} vote', delay: 4, eco: true },
+    { label: 'buy <id>', cmd: '{prefix} buy 1', delay: 5, eco: true },
+    { label: 'give @user amt', cmd: '{prefix} give @user 100', delay: 5, eco: true },
+    { label: 'hunt', cmd: '{prefix} hunt', delay: 16, eco: false },
+    { label: 'battle', cmd: '{prefix} battle', delay: 16, eco: false },
+    { label: 'pray', cmd: '{prefix} pray', delay: 10, eco: false },
+    { label: 'curse', cmd: '{prefix} curse', delay: 10, eco: false },
+    { label: 'lb all', cmd: '{prefix} lb all', delay: 5, eco: false },
+    { label: 'crate all', cmd: '{prefix} crate all', delay: 5, eco: false }
+];
+
+function _getActiveLoop() {
+    if (!Array.isArray(customLoops) || !customLoops.length) return null;
+    let found = customLoops.find(l => l.id === activeLoopId);
+    if (!found) {
+        found = customLoops[0];
+        activeLoopId = found.id;
+    }
+    return found;
+}
+
+function renderLoopsSidebar() {
+    const listEl = document.getElementById('loops-sidebar-list');
+    if (!listEl) return;
+    if (!customLoops.length) {
+        listEl.innerHTML = '<div style="color:rgba(255,255,255,0.45); font-size:12px; padding:12px 0;">No custom loops yet. Click New Loop or load a template.</div>';
+        return;
+    }
+    listEl.innerHTML = customLoops.map(lp => {
+        const isAct = lp.id === activeLoopId;
+        const isRun = activeRunningLoopState.status === 'running' && activeRunningLoopState.loop_id === lp.id;
+        const stepCount = Array.isArray(lp.steps) ? lp.steps.length : 0;
+        const totalWait = (lp.steps || []).reduce((acc, st) => acc + (parseFloat(st.delay_after_sec) || 0), 0);
+        const cadence = lp.loop_repeat ? `Every ${lp.repeat_every_sec || 3600}s` : 'Manual Only';
+        return `
+            <div class="loop-card-item ${isAct ? 'active' : ''} ${isRun ? 'running' : ''}" onclick="selectLoop('${_escapeHtml(lp.id)}')">
+                <div class="loop-card-top">
+                    <span class="loop-card-name">${_escapeHtml(lp.name || 'Unnamed Loop')}</span>
+                    <span class="loop-badge ${lp.enabled ? 'on' : 'off'}">${isRun ? 'RUNNING' : (lp.enabled ? 'AUTO ON' : 'PAUSED')}</span>
+                </div>
+                <div class="loop-card-meta">
+                    <span>${stepCount} step${stepCount === 1 ? '' : 's'} (~${totalWait.toFixed(1)}s)</span>
+                    <span>${_escapeHtml(cadence)}</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderLoopPresetsBar() {
+    const bar = document.getElementById('loop-presets-bar');
+    if (!bar || bar.dataset.rendered === '1') return;
+    bar.dataset.rendered = '1';
+    bar.innerHTML = LOOP_PRESETS.map((p, idx) =>
+        `<button type="button" class="loop-chip-btn ${p.eco ? 'economy' : ''}" onclick="addPresetLoopStep(${idx})" title="Append ${_escapeHtml(p.cmd)}">+ ${_escapeHtml(p.label)}</button>`
+    ).join('');
+}
+
+function renderLoopLiveBanner() {
+    const banner = document.getElementById('loop-live-banner');
+    if (!banner) return;
+    const st = activeRunningLoopState || {};
+    if (st.status === 'running') {
+        const displayStep = (typeof st.step_index === 'number' && st.step_index >= 0) ? (st.step_index + 1) : 1;
+        banner.className = 'loop-live-banner running';
+        banner.innerHTML = `<span><strong>LIVE EXECUTION:</strong> ${_escapeHtml(st.loop_name || st.loop_id)} &mdash; Step ${displayStep} of ${st.total_steps || 1}: <code>${_escapeHtml(st.command || '')}</code></span><span style="font-family:monospace;">ACTIVE</span>`;
+    } else {
+        banner.className = 'loop-live-banner';
+        banner.innerHTML = '<span><strong>SEQUENCER READY:</strong> Chain commands in order with custom wait times &amp; jitter, then click Save or Run Now.</span><span style="font-family:monospace; color:rgba(255,255,255,0.5);">IDLE</span>';
+    }
+}
+
+function renderLoopMaker() {
+    if (!document.getElementById('loops-sidebar-list')) return;
+    renderLoopsSidebar();
+    renderLoopPresetsBar();
+    renderLoopLiveBanner();
+
+    const editor = document.getElementById('loop-builder-editor');
+    const empty = document.getElementById('loop-builder-empty');
+    const lp = _getActiveLoop();
+    if (!lp) {
+        if (editor) editor.style.display = 'none';
+        if (empty) empty.style.display = 'block';
+        return;
+    }
+    if (editor) editor.style.display = 'block';
+    if (empty) empty.style.display = 'none';
+
+    const nameEl = document.getElementById('loop-edit-name');
+    const repEl = document.getElementById('loop-edit-repeat');
+    const enEl = document.getElementById('loop-enabled-switch');
+    const lrEl = document.getElementById('loop-repeat-switch');
+
+    if (nameEl && document.activeElement !== nameEl) nameEl.value = lp.name || '';
+    if (repEl && document.activeElement !== repEl) repEl.value = lp.repeat_every_sec ?? 3600;
+    if (enEl) enEl.className = 'toggle-switch' + (lp.enabled ? ' active' : '');
+    if (lrEl) lrEl.className = 'toggle-switch' + (lp.loop_repeat ? ' active' : '');
+
+    const chain = document.getElementById('loop-steps-chain');
+    if (!chain) return;
+    const steps = Array.isArray(lp.steps) ? lp.steps : [];
+    if (!steps.length) {
+        chain.innerHTML = '<div style="text-align:center; padding:24px; border:1px dashed rgba(255,255,255,0.14); border-radius:10px; color:rgba(255,255,255,0.5); font-size:13px;">No steps in this loop. Click any command chip above or Add Custom Step below.</div>';
+        return;
+    }
+
+    const isThisLoopRunning = activeRunningLoopState.status === 'running' && activeRunningLoopState.loop_id === lp.id;
+    chain.innerHTML = steps.map((st, idx) => {
+        const isStepActive = isThisLoopRunning && Number(activeRunningLoopState.step_index) === idx;
+        const delayVal = st.delay_after_sec ?? 4;
+        const jitVal = st.jitter_sec ?? 0;
+        const connectorHtml = idx < steps.length - 1
+            ? `<div class="loop-step-connector"><span class="loop-wait-pill">WAIT ${delayVal}s${jitVal > 0 ? ` (+0..${jitVal}s jitter)` : ''} THEN STEP ${idx + 2}</span></div>`
+            : `<div class="loop-step-connector"><span class="loop-wait-pill">FINAL WAIT ${delayVal}s${jitVal > 0 ? ` (+0..${jitVal}s jitter)` : ''} THEN ${lp.loop_repeat ? `REPEAT IN ${lp.repeat_every_sec || 3600}s` : 'END'}</span></div>`;
+        return `
+            <div class="loop-step-node ${isStepActive ? 'is-running-step' : ''}">
+                <div class="loop-step-head">
+                    <span class="loop-step-idx">STEP ${idx + 1}${isStepActive ? ' &bull; RUNNING' : ''}</span>
+                    <div class="loop-step-actions">
+                        <button type="button" class="loop-mini-btn" onclick="moveLoopStep(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>Up</button>
+                        <button type="button" class="loop-mini-btn" onclick="moveLoopStep(${idx}, 1)" ${idx === steps.length - 1 ? 'disabled' : ''}>Down</button>
+                        <button type="button" class="loop-mini-btn danger" onclick="removeLoopStep(${idx})">Delete</button>
+                    </div>
+                </div>
+                <div class="loop-step-grid">
+                    <div>
+                        <label>Command ({prefix} = OwO Prefix)</label>
+                        <input type="text" value="${_escapeHtml(st.command || '')}" oninput="updateLoopStepField(${idx}, 'command', this.value)" placeholder="{prefix} cash">
+                    </div>
+                    <div>
+                        <label>Wait After (Seconds, min 2)</label>
+                        <input type="number" step="0.5" min="2" value="${_escapeHtml(delayVal)}" oninput="updateLoopStepField(${idx}, 'delay_after_sec', this.value)">
+                    </div>
+                    <div>
+                        <label>Random Jitter (Seconds)</label>
+                        <input type="number" step="0.5" min="0" value="${_escapeHtml(jitVal)}" oninput="updateLoopStepField(${idx}, 'jitter_sec', this.value)">
+                    </div>
+                    <div>
+                        <label>Channel ID (Optional Override)</label>
+                        <input type="text" value="${_escapeHtml(st.channel_id || '')}" oninput="updateLoopStepField(${idx}, 'channel_id', this.value)" placeholder="Default OwO Channel">
+                    </div>
+                </div>
+            </div>
+            ${connectorHtml}
+        `;
+    }).join('');
+}
+
+function selectLoop(loopId) {
+    activeLoopId = loopId;
+    playSound('click');
+    renderLoopMaker();
+}
+
+function createNewCustomLoop() {
+    const id = 'loop_' + Date.now().toString(36);
+    customLoops.push({
+        id,
+        name: 'Custom Loop ' + (customLoops.length + 1),
+        enabled: false,
+        loop_repeat: true,
+        repeat_every_sec: 1800,
+        steps: [
+            { command: '{prefix} cash', delay_after_sec: 4, jitter_sec: 1, channel_id: '' }
+        ]
+    });
+    activeLoopId = id;
+    playSound('click');
+    renderLoopMaker();
+}
+
+function duplicateActiveLoop() {
+    const lp = _getActiveLoop();
+    if (!lp) return;
+    const copy = JSON.parse(JSON.stringify(lp));
+    copy.id = 'loop_' + Date.now().toString(36);
+    copy.name = (lp.name || 'Loop') + ' Copy';
+    copy.enabled = false;
+    customLoops.push(copy);
+    activeLoopId = copy.id;
+    playSound('click');
+    renderLoopMaker();
+}
+
+function deleteActiveLoop() {
+    const lp = _getActiveLoop();
+    if (!lp) return;
+    customLoops = customLoops.filter(item => item.id !== lp.id);
+    activeLoopId = customLoops.length ? customLoops[0].id : '';
+    playSound('toggle-off');
+    renderLoopMaker();
+    saveCustomLoops(true);
+}
+
+function updateActiveLoopField(field, value) {
+    const lp = _getActiveLoop();
+    if (!lp) return;
+    if (field === 'repeat_every_sec') {
+        lp.repeat_every_sec = Math.max(5, parseFloat(value) || 60);
+    } else {
+        lp[field] = value;
+    }
+    renderLoopsSidebar();
+}
+
+function toggleActiveLoopBool(field) {
+    const lp = _getActiveLoop();
+    if (!lp) return;
+    lp[field] = !lp[field];
+    playSound(lp[field] ? 'toggle-on' : 'toggle-off');
+    renderLoopMaker();
+}
+
+function addPresetLoopStep(presetIdx) {
+    const p = LOOP_PRESETS[presetIdx];
+    if (!p) return;
+    let lp = _getActiveLoop();
+    if (!lp) {
+        createNewCustomLoop();
+        lp = _getActiveLoop();
+        lp.steps = [];
+    }
+    lp.steps.push({ command: p.cmd, delay_after_sec: p.delay, jitter_sec: 1, channel_id: '' });
+    playSound('click');
+    renderLoopMaker();
+}
+
+function addCustomLoopStep() {
+    let lp = _getActiveLoop();
+    if (!lp) {
+        createNewCustomLoop();
+        lp = _getActiveLoop();
+    } else {
+        lp.steps.push({ command: '{prefix} cash', delay_after_sec: 4, jitter_sec: 1, channel_id: '' });
+    }
+    playSound('click');
+    renderLoopMaker();
+}
+
+function updateLoopStepField(idx, field, value) {
+    const lp = _getActiveLoop();
+    if (!lp || !lp.steps || !lp.steps[idx]) return;
+    if (field === 'delay_after_sec') {
+        lp.steps[idx].delay_after_sec = Math.max(2, parseFloat(value) || 2);
+    } else if (field === 'jitter_sec') {
+        lp.steps[idx].jitter_sec = Math.max(0, parseFloat(value) || 0);
+    } else {
+        lp.steps[idx][field] = value;
+    }
+    renderLoopsSidebar();
+}
+
+function moveLoopStep(idx, delta) {
+    const lp = _getActiveLoop();
+    if (!lp || !lp.steps) return;
+    const next = idx + delta;
+    if (next < 0 || next >= lp.steps.length) return;
+    const tmp = lp.steps[idx];
+    lp.steps[idx] = lp.steps[next];
+    lp.steps[next] = tmp;
+    playSound('click');
+    renderLoopMaker();
+}
+
+function removeLoopStep(idx) {
+    const lp = _getActiveLoop();
+    if (!lp || !lp.steps) return;
+    lp.steps.splice(idx, 1);
+    playSound('toggle-off');
+    renderLoopMaker();
+}
+
+function applyLoopTemplate(templateKey) {
+    let lp = _getActiveLoop();
+    if (!lp) {
+        createNewCustomLoop();
+        lp = _getActiveLoop();
+    }
+    if (templateKey === 'economy_daily') {
+        lp.name = 'Daily & Economy Routine';
+        lp.repeat_every_sec = 43200;
+        lp.loop_repeat = true;
+        lp.steps = [
+            { command: '{prefix} daily', delay_after_sec: 5, jitter_sec: 1.5, channel_id: '' },
+            { command: '{prefix} quest', delay_after_sec: 5, jitter_sec: 1.5, channel_id: '' },
+            { command: '{prefix} checklist', delay_after_sec: 5, jitter_sec: 1.5, channel_id: '' },
+            { command: '{prefix} inv', delay_after_sec: 5, jitter_sec: 1.5, channel_id: '' },
+            { command: '{prefix} cash', delay_after_sec: 4, jitter_sec: 1, channel_id: '' }
+        ];
+    } else if (templateKey === 'grind_cycle') {
+        lp.name = 'Quick Grind & Cash Chain';
+        lp.repeat_every_sec = 1800;
+        lp.loop_repeat = true;
+        lp.steps = [
+            { command: '{prefix} hunt', delay_after_sec: 16, jitter_sec: 2, channel_id: '' },
+            { command: '{prefix} battle', delay_after_sec: 16, jitter_sec: 2, channel_id: '' },
+            { command: '{prefix} cash', delay_after_sec: 4, jitter_sec: 1, channel_id: '' }
+        ];
+    } else if (templateKey === 'shop_gift') {
+        lp.name = 'Shop & Crate Sweep';
+        lp.repeat_every_sec = 3600;
+        lp.loop_repeat = false;
+        lp.steps = [
+            { command: '{prefix} shop', delay_after_sec: 5, jitter_sec: 1, channel_id: '' },
+            { command: '{prefix} lb all', delay_after_sec: 6, jitter_sec: 1.5, channel_id: '' },
+            { command: '{prefix} crate all', delay_after_sec: 6, jitter_sec: 1.5, channel_id: '' },
+            { command: '{prefix} cash', delay_after_sec: 4, jitter_sec: 1, channel_id: '' }
+        ];
+    }
+    playSound('click');
+    renderLoopMaker();
+}
+
+async function saveCustomLoops(silent = false) {
+    try {
+        const res = await fetch('/api/loops', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ loops: customLoops })
+        });
+        const data = await res.json();
+        if (data.success && Array.isArray(data.loops)) {
+            customLoops = data.loops;
+            renderLoopMaker();
+            if (!silent) showToast('LOOPS SAVED', 'Custom loops synced to runtime & Supabase lbjr_config.');
+        } else {
+            showToast('SAVE FAILED', data.error || 'Unable to save loops.');
+        }
+    } catch (e) {
+        showToast('SAVE FAILED', e.message || 'Network error.');
+    }
+}
+
+async function runLoopNow(loopId) {
+    const targetId = loopId || activeLoopId;
+    if (!targetId) return showToast('NO LOOP', 'Select or create a loop first.');
+    playSound('click');
+    await saveCustomLoops(true);
+    try {
+        const res = await fetch(`/api/loops/${encodeURIComponent(targetId)}/run`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slot: 'token' })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('LOOP STARTED', `Running ${data.name || targetId} (${data.steps || 0} steps)...`);
+        } else {
+            showToast('RUN FAILED', data.error || 'Could not start loop.');
+        }
+    } catch (e) {
+        showToast('RUN FAILED', e.message || 'Request failed.');
+    }
 }
 
 function toggleMenu() {
@@ -1035,6 +1414,14 @@ window.addEventListener('load', () => {
 
     fetch('/api/history').then(r => r.json()).then(rows => {
         if (Array.isArray(rows)) { owoHistory = rows; renderOwoHistoryGallery(); }
+    }).catch(() => {});
+
+    fetch('/api/loops').then(r => r.json()).then(data => {
+        if (data && Array.isArray(data.loops)) {
+            customLoops = data.loops;
+            if (!activeLoopId && customLoops.length) activeLoopId = customLoops[0].id;
+            renderLoopMaker();
+        }
     }).catch(() => {});
 
     if (document.getElementById('log-feed')) {

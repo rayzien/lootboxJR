@@ -16,7 +16,7 @@ function renderSidebarMenu() {
                 <p class="menu-tag">◈ LOOTBOX JR ◈</p>
                 <ul class="menu-nav">
                     <li><a href="/" onclick="closeMenu()"><span class="sym">◈</span>Home</a></li>
-                    <li><a href="/history" onclick="closeMenu()"><span class="sym">◉</span>History</a></li>
+                    <li><a href="/loops" onclick="closeMenu()"><span class="sym">◉</span>Loops</a></li>
                     <li><a href="/profiles" onclick="closeMenu()"><span class="sym">◇</span>Profiles</a></li>
                     <li><a href="/settings" onclick="closeMenu()"><span class="sym">◫</span>Settings</a></li>
                     <li><a href="/interact" onclick="closeMenu()"><span class="sym">◎</span>Interact</a></li>
